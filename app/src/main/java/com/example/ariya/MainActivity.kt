@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 // หน้าโหลดตอนเปิดแอป: พื้นดำ + วิดีโอโลโก้กลางจอ (ดู AriyaSplash.kt)
                 AriyaSplashHost {
-                    // เฟดจอดำสนิทตอนกดปุ่ม "เข้าเกม" (คลุมเหนือเอฟเฟกต์แตะน้ำ)
+                    // เฟดจอดำสนิทตอนกดปุ่ม "เข้าเกม" และ "ร้านค้า" (คลุมเหนือเอฟเฟกต์แตะน้ำ)
                     AriyaBlackFadeHost {
                         // แตะตรงไหนก็มีวงน้ำกระจายออก (ดู WaterRipple.kt)
                         WaterRippleLayer {

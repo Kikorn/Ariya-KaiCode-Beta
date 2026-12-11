@@ -502,7 +502,7 @@ private fun pointOnRectPerimeter(rect: Rect, t: Float): Offset {
     return Offset(rect.left, rect.bottom - d)
 }
 
-// ---------- เฟดจอดำสนิทตอนกดเข้าเกม ----------
+// ---------- เฟดจอดำสนิทตอนกดเข้าเกม / เปิดร้านค้า ----------
 @Stable
 class EnterGameFadeController(private val scope: CoroutineScope) {
     val fadeAlpha = Animatable(0f)
@@ -519,10 +519,10 @@ class EnterGameFadeController(private val scope: CoroutineScope) {
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
             )
-            // ค้างมืดสนิทชั่วครู่ก่อนเปิดเกม
+            // ค้างมืดสนิทชั่วครู่ก่อนเปิดหน้าถัดไป
             delay(90L)
             onBlackScreenReached()
-            // ถ้าไม่มีตัวเกมในเครื่อง หรือผู้ใช้สลับกลับมาภายหลัง ให้ค่อย ๆ สว่างกลับ
+            // ถ้าเปิดไม่สำเร็จ หรือผู้ใช้สลับกลับมาภายหลัง ให้ค่อย ๆ สว่างกลับ
             delay(700L)
             fadeAlpha.animateTo(
                 targetValue = 0f,

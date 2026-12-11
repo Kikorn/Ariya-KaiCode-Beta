@@ -764,7 +764,7 @@ private fun RedeemRouteContent(
         onSubmit = ::submit,
         onBackToInput = { code = ""; status = RedeemStatus.Input },
         onEnterGame = { fadeController.trigger(onEnterGame) },
-        onOpenShop = onOpenShop,
+        onOpenShop = { fadeController.trigger(onOpenShop) },
     )
 }
 
