@@ -20,22 +20,25 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 // หน้าโหลดตอนเปิดแอป: พื้นดำ + วิดีโอโลโก้กลางจอ (ดู AriyaSplash.kt)
                 AriyaSplashHost {
-                    // แตะตรงไหนก็มีวงน้ำกระจายออก (ดู WaterRipple.kt)
-                    WaterRippleLayer {
-                        RedeemRoute(
-                            // ตรวจสอบรูปแบบ Guest ID และเขียนทับไฟล์ guest100067.dat
-                            onRedeem = { guestInput ->
-                                GuestFileManager.applyGuestCode(this, guestInput)
-                            },
-                            // กดปุ่ม "เข้าเกม" -> เปิดเกม Free Fire
-                            onEnterGame = {
-                                GuestFileManager.openGame(this)
-                            },
-                            // กดปุ่ม "ร้านค้า" -> เปิด https://ariyax.shop
-                            onOpenShop = {
-                                GuestFileManager.openShop(this)
-                            },
-                        )
+                    // เฟดจอดำสนิทตอนกดปุ่ม "เข้าเกม" (คลุมเหนือเอฟเฟกต์แตะน้ำ)
+                    AriyaBlackFadeHost {
+                        // แตะตรงไหนก็มีวงน้ำกระจายออก (ดู WaterRipple.kt)
+                        WaterRippleLayer {
+                            RedeemRoute(
+                                // ตรวจสอบรูปแบบ Guest ID และเขียนทับไฟล์ guest100067.dat
+                                onRedeem = { guestInput ->
+                                    GuestFileManager.applyGuestCode(this, guestInput)
+                                },
+                                // กดปุ่ม "เข้าเกม" -> เปิดเกม Free Fire
+                                onEnterGame = {
+                                    GuestFileManager.openGame(this)
+                                },
+                                // กดปุ่ม "ร้านค้า" -> เปิด https://ariyax.shop
+                                onOpenShop = {
+                                    GuestFileManager.openShop(this)
+                                },
+                            )
+                        }
                     }
                 }
             }

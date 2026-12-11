@@ -1,7 +1,6 @@
 package com.example.ariya
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -20,8 +19,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,8 +61,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -119,8 +120,8 @@ private fun AriyaScreenFrame(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun AriyaHeader(resonanceProvider: () -> Float = { 0f }) {
     // ศูนย์กลางโลโก้ (ใช้ร่วมกับวงแหวนให้อยู่กึ่งกลางเดียวกัน)
-    val logoSize = 176.dp
-    val logoTop = 80.dp
+    val logoSize = 162.dp
+    val logoTop = 76.dp
     val logoCenterY = logoTop + logoSize / 2
 
     val lineTransition = rememberInfiniteTransition(label = "headerLine")
@@ -135,7 +136,13 @@ private fun AriyaHeader(resonanceProvider: () -> Float = { 0f }) {
     )
 
     Box(Modifier.fillMaxWidth().height(346.dp)) {
-        // โลโก้วิดีโอ ลอยไปมาเบา ๆ
+        // วงแหวน 4 วงแบบเคลื่อนไหว + เส้นแสงโคจร (วางไว้ด้านหลังโลโก้โปร่งใส)
+        AriyaAnimatedRings(
+            logoCenterY = logoCenterY,
+            resonanceProvider = resonanceProvider,
+            modifier = Modifier.matchParentSize(),
+        )
+        // โลโก้ภาพนิ่ง ลอยไปมาเบา ๆ
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -143,32 +150,21 @@ private fun AriyaHeader(resonanceProvider: () -> Float = { 0f }) {
                 .size(logoSize)
                 .ariyaFloating()
         ) {
-            AriyaLogoVideo(Modifier.fillMaxSize())
-            // ไล่ขอบวิดีโอให้กลืนกับพื้นหลัง (ไม่เห็นเป็นกรอบสี่เหลี่ยมดำ)
-            Canvas(Modifier.fillMaxSize()) {
-                drawRect(
-                    Brush.radialGradient(
-                        0f to Color.Transparent,
-                        0.80f to Color.Transparent,
-                        1f to Color(0xFF0F0F0F),
-                    )
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.ariya_header_logo),
+                contentDescription = "ไก่โค้ด",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-        // วงแหวน 4 วงแบบเคลื่อนไหว + เส้นแสงโคจร
-        AriyaAnimatedRings(
-            logoCenterY = logoCenterY,
-            resonanceProvider = resonanceProvider,
-            modifier = Modifier.matchParentSize(),
-        )
         Text(
-            text = "ARIYA SHOP",
+            text = "ไก่โค้ด",
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 250.dp),
             color = Color.White,
             fontSize = 34.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.Light,
-            letterSpacing = 5.sp,
+            lineHeight = 44.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 1.sp,
         )
         // เส้นขีดเล็ก ๆ ใต้ชื่อร้าน (เรืองแสงจังหวะหายใจ)
         Box(
@@ -587,8 +583,7 @@ fun RedeemScreen(
                         scaleIn(initialScale = 0.96f, animationSpec = tween(300)) +
                         slideInVertically(tween(300)) { it / 16 }) togetherWith
                         (fadeOut(tween(180)) +
-                            scaleOut(targetScale = 0.98f, animationSpec = tween(180)))) using
-                        SizeTransform(clip = false)
+                            scaleOut(targetScale = 0.98f, animationSpec = tween(180))))
                 },
                 label = "redeemStatusContent",
             ) { targetStatus ->
@@ -714,13 +709,41 @@ fun RedeemRoute(
     onEnterGame: () -> Unit,
     onOpenShop: () -> Unit,
 ) {
+    val hostFade = LocalEnterGameFadeController.current
+    if (hostFade != null) {
+        RedeemRouteContent(
+            fadeController = hostFade,
+            onRedeem = onRedeem,
+            onEnterGame = onEnterGame,
+            onOpenShop = onOpenShop,
+        )
+    } else {
+        AriyaBlackFadeHost {
+            val localFade = LocalEnterGameFadeController.current!!
+            RedeemRouteContent(
+                fadeController = localFade,
+                onRedeem = onRedeem,
+                onEnterGame = onEnterGame,
+                onOpenShop = onOpenShop,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RedeemRouteContent(
+    fadeController: EnterGameFadeController,
+    onRedeem: suspend (code: String) -> Boolean,
+    onEnterGame: () -> Unit,
+    onOpenShop: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     var code by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf(RedeemStatus.Input) }
     var loading by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     fun submit() {
-        if (loading) return
+        if (loading || fadeController.isFading) return
         if (code.isBlank()) { status = RedeemStatus.Error; return }
         loading = true
         scope.launch {
@@ -740,7 +763,7 @@ fun RedeemRoute(
         onCodeChange = { code = it },
         onSubmit = ::submit,
         onBackToInput = { code = ""; status = RedeemStatus.Input },
-        onEnterGame = onEnterGame,
+        onEnterGame = { fadeController.trigger(onEnterGame) },
         onOpenShop = onOpenShop,
     )
 }

@@ -10,14 +10,18 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -31,11 +35,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -45,7 +51,7 @@ import kotlin.math.sin
 private const val MaxActiveBursts = 6
 private val ShockwaveEasing = CubicBezierEasing(0.16f, 0.84f, 0.30f, 1f)
 
-private class SparkSpec(
+internal class SparkSpec(
     val perimeterT: Float, // ตำแหน่งเริ่มต้นรอบขอบปุ่ม (0..1)
     val angleRad: Float,
     val distanceFactor: Float,
@@ -54,7 +60,7 @@ private class SparkSpec(
     val iceTint: Boolean,
 )
 
-class ButtonBurst(
+internal class ButtonBurst(
     val bounds: Rect,
     val tapOffset: Offset?,
     val sparks: List<SparkSpec>,
@@ -64,7 +70,7 @@ class ButtonBurst(
 
 @Stable
 class AriyaActionBurstController(private val scope: CoroutineScope) {
-    val bursts = mutableStateListOf<ButtonBurst>()
+    internal val bursts = mutableStateListOf<ButtonBurst>()
     val resonance = Animatable(0f)
     var overlayCoords by mutableStateOf<LayoutCoordinates?>(null)
 
@@ -494,4 +500,61 @@ private fun pointOnRectPerimeter(rect: Rect, t: Float): Offset {
     if (d <= rect.width) return Offset(rect.right - d, rect.bottom)
     d -= rect.width
     return Offset(rect.left, rect.bottom - d)
+}
+
+// ---------- เฟดจอดำสนิทตอนกดเข้าเกม ----------
+@Stable
+class EnterGameFadeController(private val scope: CoroutineScope) {
+    val fadeAlpha = Animatable(0f)
+    var isFading by mutableStateOf(false)
+        private set
+
+    fun trigger(onBlackScreenReached: () -> Unit) {
+        if (isFading) return
+        isFading = true
+        scope.launch {
+            // ให้จังหวะคลื่นปุ่มกดทำงานสั้น ๆ แล้วค่อยเฟดดำสนิท
+            delay(140L)
+            fadeAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+            )
+            // ค้างมืดสนิทชั่วครู่ก่อนเปิดเกม
+            delay(90L)
+            onBlackScreenReached()
+            // ถ้าไม่มีตัวเกมในเครื่อง หรือผู้ใช้สลับกลับมาภายหลัง ให้ค่อย ๆ สว่างกลับ
+            delay(700L)
+            fadeAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+            )
+            isFading = false
+        }
+    }
+}
+
+val LocalEnterGameFadeController = compositionLocalOf<EnterGameFadeController?> { null }
+
+@Composable
+fun AriyaBlackFadeHost(
+    modifier: Modifier = Modifier.fillMaxSize(),
+    content: @Composable () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val controller = remember(scope) { EnterGameFadeController(scope) }
+
+    CompositionLocalProvider(LocalEnterGameFadeController provides controller) {
+        Box(modifier) {
+            content()
+            if (controller.isFading) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = controller.fadeAlpha.value }
+                        .background(Color.Black)
+                        .pointerInput(Unit) {}
+                )
+            }
+        }
+    }
 }
