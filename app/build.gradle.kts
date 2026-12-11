@@ -46,6 +46,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.animation:animation-core")
     implementation("androidx.media3:media3-exoplayer:1.3.1") // เล่นวิดีโอโลโก้
     implementation("androidx.compose.ui:ui-tooling-preview")
