@@ -1,0 +1,56 @@
+name: Build APK
+
+# รันอัตโนมัติเมื่อ push / เปิด Pull Request และกดรันเองได้จากแท็บ Actions (Run workflow)
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+# ถ้า push ซ้อนกันหลายครั้ง ให้ยกเลิกงานเก่าที่ยังค้างอยู่
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # AGP 8.5.2 ต้องใช้ JDK 17 ขึ้นไป
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # ให้แน่ใจว่ามี Android SDK 34 + ยอมรับ license แล้ว (ตรงกับ compileSdk ใน app/build.gradle.kts)
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      # โปรเจกต์นี้ยังไม่มี gradlew จึงใช้ Gradle 8.7 ตามที่ระบุใน gradle-wrapper.properties
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AriyaShop-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
